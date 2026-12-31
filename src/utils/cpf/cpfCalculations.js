@@ -1,3 +1,4 @@
+
 import {
   getQuarterForMonth,
 } from "./cpfHelpers";
@@ -6,11 +7,6 @@ import {
  * ==================================================
  * FINANCIAL YEAR MONTHS
  * ==================================================
- *
- * Example:
- * 2026-27
- *
- * Apr 2026 → Mar 2027
  */
 export function getFinancialYearMonths(
   financialYear
@@ -42,14 +38,9 @@ export function getFinancialYearMonths(
 
       return {
         index,
-
         date: `${year}-${month}-01`,
-
-        month:
-          date.getMonth(),
-
+        month: date.getMonth(),
         year,
-
         quarter:
           getQuarterForMonth(
             date.getMonth()
@@ -63,22 +54,6 @@ export function getFinancialYearMonths(
  * ==================================================
  * CURRENT MONTH INDEX
  * ==================================================
- *
- * Current month FY ke andar kitne months
- * complete/active hain.
- *
- * Apr 2026 → index 0
- * May 2026 → index 1
- * ...
- * Sep 2026 → index 5
- *
- * Current month bhi include hoga.
- *
- * Agar FY future hai:
- * return -1
- *
- * Agar FY past hai:
- * return 11
  */
 export function getCurrentFinancialYearMonthIndex(
   financialYear
@@ -88,8 +63,7 @@ export function getCurrentFinancialYearMonthIndex(
       financialYear
     );
 
-  const today =
-    new Date();
+  const today = new Date();
 
   const currentYear =
     today.getFullYear();
@@ -101,15 +75,13 @@ export function getCurrentFinancialYearMonthIndex(
     currentYear * 12 +
     currentMonth;
 
-  const firstMonth =
-    months[0];
+  const firstMonth = months[0];
 
   const firstMonthValue =
     firstMonth.year * 12 +
     firstMonth.month;
 
-  const lastMonth =
-    months[11];
+  const lastMonth = months[11];
 
   const lastMonthValue =
     lastMonth.year * 12 +
@@ -139,37 +111,20 @@ export function getCurrentFinancialYearMonthIndex(
  * ==================================================
  * AVERAGE INTEREST RATE
  * ==================================================
- *
- * Sirf card par display ke liye.
- *
- * Actual calculation mein average rate
- * use nahi hota.
  */
 export function calculateAverageInterestRate(
   interestRates = {}
 ) {
   const rates = [
-    Number(
-      interestRates.Q1
-    ) || 0,
-
-    Number(
-      interestRates.Q2
-    ) || 0,
-
-    Number(
-      interestRates.Q3
-    ) || 0,
-
-    Number(
-      interestRates.Q4
-    ) || 0,
+    Number(interestRates.Q1) || 0,
+    Number(interestRates.Q2) || 0,
+    Number(interestRates.Q3) || 0,
+    Number(interestRates.Q4) || 0,
   ];
 
   return (
     rates.reduce(
-      (sum, rate) =>
-        sum + rate,
+      (sum, rate) => sum + rate,
       0
     ) / 4
   );
@@ -179,17 +134,6 @@ export function calculateAverageInterestRate(
  * ==================================================
  * OPENING BALANCE INTEREST
  * ==================================================
- *
- * Full FY interest:
- *
- * Q1 = Apr-Jun
- * Q2 = Jul-Sep
- * Q3 = Oct-Dec
- * Q4 = Jan-Mar
- *
- * Formula:
- *
- * P × R × T / 1200
  */
 export function calculateOpeningBalanceInterest({
   openingBalance = 0,
@@ -210,27 +154,20 @@ export function calculateOpeningBalanceInterest({
   ].forEach((quarter) => {
     const rate =
       Number(
-        interestRates[
-          quarter
-        ]
+        interestRates[quarter]
       ) || 0;
 
     const interest =
-      (balance *
-        rate *
-        3) /
-      1200;
+      (balance * rate * 3) / 1200;
 
-    quarterInterest[
-      quarter
-    ] = interest;
+    quarterInterest[quarter] =
+      interest;
 
     total += interest;
   });
 
   return {
     quarterInterest,
-
     total,
   };
 }
@@ -239,15 +176,6 @@ export function calculateOpeningBalanceInterest({
  * ==================================================
  * OPENING BALANCE CURRENT INTEREST
  * ==================================================
- *
- * Sirf current month tak.
- *
- * Example:
- *
- * Apr-Sep = 6 months
- *
- * Har month ke liye us month ka
- * applicable quarterly rate use hoga.
  */
 export function calculateCurrentOpeningBalanceInterest({
   openingBalance = 0,
@@ -263,13 +191,11 @@ export function calculateCurrentOpeningBalanceInterest({
     );
 
   const currentIndex =
-  getCurrentFinancialYearMonthIndex(
-    financialYear
-  ) - 1;
+    getCurrentFinancialYearMonthIndex(
+      financialYear
+    ) - 1;
 
-  if (
-    currentIndex < 0
-  ) {
+  if (currentIndex < 0) {
     return {
       total: 0,
       monthlyDetails: [],
@@ -280,10 +206,7 @@ export function calculateCurrentOpeningBalanceInterest({
 
   const monthlyDetails =
     months
-      .slice(
-        0,
-        currentIndex + 1
-      )
+      .slice(0, currentIndex + 1)
       .map((month) => {
         const rate =
           Number(
@@ -293,27 +216,20 @@ export function calculateCurrentOpeningBalanceInterest({
           ) || 0;
 
         const interest =
-          (balance *
-            rate) /
-          1200;
+          (balance * rate) / 1200;
 
         total += interest;
 
         return {
           date: month.date,
-
-          quarter:
-            month.quarter,
-
+          quarter: month.quarter,
           rate,
-
           interest,
         };
       });
 
   return {
     total,
-
     monthlyDetails,
   };
 }
@@ -323,31 +239,17 @@ export function calculateCurrentOpeningBalanceInterest({
  * OWN CPF - DEPOSIT INTEREST
  * ==================================================
  *
- * CURRENT VALUE / CURRENT PROFIT RULE
+ * Current month tak deposit interest.
  *
- * Monthly deposit 1st date ko hota hai.
- *
- * Har deposit:
- *
- * Deposit month se
- * current month tak interest kamata hai.
- *
- * Interest ke liye:
- *
- * Jis month ka interest calculate ho raha hai,
- * us month ka applicable quarterly rate use hoga.
- *
- * Example:
- *
- * Apr deposit:
- * Apr + May + Jun + Jul + Aug + Sep
+ * April deposit:
+ * April se current month tak.
  *
  * May deposit:
- * May + Jun + Jul + Aug + Sep
+ * May se current month tak.
  *
- * Sep deposit:
- * Sep
+ * Current month bhi include hoga.
  */
+
 export function calculateDepositInterest({
   monthlyDeposit = 0,
   interestRates = {},
@@ -363,17 +265,12 @@ export function calculateDepositInterest({
     );
 
   const currentIndex = fullYear
-  ? 11
-  : getCurrentFinancialYearMonthIndex(
-      financialYear
-    );
+    ? 11
+    : getCurrentFinancialYearMonthIndex(
+        financialYear
+      );
 
-  /**
-   * Future FY
-   */
-  if (
-    currentIndex < 0
-  ) {
+  if (currentIndex < 0) {
     return {
       monthlyDetails: [],
       totalInterest: 0,
@@ -384,10 +281,7 @@ export function calculateDepositInterest({
 
   const monthlyDetails =
     months
-      .slice(
-        0,
-        currentIndex + 1
-      )
+      .slice(0, currentIndex + 1)
       .map(
         (
           depositMonth,
@@ -395,21 +289,14 @@ export function calculateDepositInterest({
         ) => {
           let depositInterest = 0;
 
-          /**
-           * Deposit month se current month tak
-           * interest calculate karo.
-           */
           for (
             let interestIndex =
               depositIndex;
-            interestIndex <=
-            currentIndex;
+            interestIndex <= currentIndex;
             interestIndex++
           ) {
             const interestMonth =
-              months[
-                interestIndex
-              ];
+              months[interestIndex];
 
             const rate =
               Number(
@@ -419,9 +306,7 @@ export function calculateDepositInterest({
               ) || 0;
 
             const interest =
-              (deposit *
-                rate) /
-              1200;
+              (deposit * rate) / 1200;
 
             depositInterest +=
               interest;
@@ -431,20 +316,11 @@ export function calculateDepositInterest({
             depositInterest;
 
           return {
-            date:
-              depositMonth.date,
+            date: depositMonth.date,
 
             quarter:
               depositMonth.quarter,
 
-            /**
-             * Deposit month ka rate
-             * information/display ke liye.
-             *
-             * Actual interest mein
-             * har calculation month ka rate
-             * use hua hai.
-             */
             rate:
               Number(
                 interestRates[
@@ -467,43 +343,17 @@ export function calculateDepositInterest({
 
   return {
     monthlyDetails,
-
     totalInterest,
   };
 }
+
 
 /**
  * ==================================================
  * OWN CPF CALCULATION
  * ==================================================
- *
- * Existing fields preserve kiye gaye hain
- * taaki cards break na hon.
- *
- * New fields:
- *
- * currentInvested
- * currentProfit
- * currentValue
- *
- * Current Profit =
- *
- * Opening Balance Interest
- * +
- * Own Deposit Interest
- *
- * Current Invested =
- *
- * Opening Balance
- * +
- * Current FY deposits
- *
- * Current Value =
- *
- * Current Invested
- * +
- * Current Profit
  */
+
 export function calculateCPF({
   openingBalance = 0,
   monthlyDeposit = 0,
@@ -518,58 +368,54 @@ export function calculateCPF({
 
   /**
    * Full FY opening interest
-   *
-   * Existing calculation preserve.
    */
   const openingInterest =
     calculateOpeningBalanceInterest({
-      openingBalance:
-        opening,
-
+      openingBalance: opening,
       interestRates,
     });
 
   /**
-   * Current month tak opening interest.
+   * Current month tak opening interest
    */
   const currentOpeningInterest =
     calculateCurrentOpeningBalanceInterest({
-      openingBalance:
-        opening,
-
+      openingBalance: opening,
       interestRates,
-
       financialYear,
     });
 
   /**
-   * Current month tak deposit interest.
+   * Current month tak deposit interest
+   * Existing display calculation unchanged.
    */
-const depositInterest =
-  calculateDepositInterest({
-    monthlyDeposit: deposit,
-    interestRates,
-    financialYear,
-    fullYear: true,
-  });
-
-const currentDepositInterest =
-  calculateDepositInterest({
-    monthlyDeposit: deposit,
-    interestRates,
-    financialYear,
-  });
+  const depositInterest =
+    calculateDepositInterest({
+      monthlyDeposit: deposit,
+      interestRates,
+      financialYear,
+    });
 
   /**
-   * Full annual deposit.
-   *
-   * Existing field preserve.
+   * Full FY deposit interest
+   * Only for Total Interest calculation.
+   */
+  const fullYearDepositInterest =
+    calculateDepositInterest({
+      monthlyDeposit: deposit,
+      interestRates,
+      financialYear,
+      fullYear: true,
+    });
+
+  /**
+   * Full FY deposit
    */
   const totalDeposit =
     deposit * 12;
 
   /**
-   * Current FY months.
+   * Current FY months
    */
   const currentIndex =
     getCurrentFinancialYearMonthIndex(
@@ -582,30 +428,20 @@ const currentDepositInterest =
       : 0;
 
   /**
-   * Current deposits.
-   *
-   * Example:
-   *
-   * Apr-Sep = 6 deposits
+   * Current deposits
    */
   const currentDeposit =
-    deposit *
-    currentMonthCount;
+    deposit * currentMonthCount;
 
   /**
-   * Full FY total interest.
-   *
-   * Existing field preserve.
+   * FULL FY TOTAL INTEREST
    */
   const totalInterest =
     openingInterest.total +
-    depositInterest.totalInterest;
+    fullYearDepositInterest.totalInterest;
 
   /**
-   * Existing full FY closing balance.
-   *
-   * Isko remove nahi kiya gaya hai
-   * taaki existing cards break na hon.
+   * Full FY closing balance
    */
   const closingBalance =
     opening +
@@ -613,57 +449,55 @@ const currentDepositInterest =
     totalInterest;
 
   /**
-   * ==================================================
    * CURRENT VALUE
-   * ==================================================
    */
-
   const currentInvested =
     opening +
     currentDeposit;
 
-const currentProfit =
-  currentOpeningInterest.total +
-  currentDepositInterest.totalInterest;
+  const currentProfit =
+    currentOpeningInterest.total +
+    depositInterest.totalInterest;
 
   const currentValue =
     currentInvested +
     currentProfit;
 
   return {
-    /**
-     * Existing fields
-     */
-    openingBalance:
-      opening,
+    openingBalance: opening,
 
-    monthlyDeposit:
-      deposit,
+    monthlyDeposit: deposit,
 
     totalDeposit,
 
+    /**
+     * Existing current opening interest display
+     */
     interestOnOpeningBalance:
       currentOpeningInterest.total,
 
     openingQuarterInterest:
       openingInterest.quarterInterest,
 
+    /**
+     * Existing current deposit interest display
+     */
     interestOnDeposits:
       depositInterest.totalInterest,
 
     monthlyDetails:
       depositInterest.monthlyDetails,
 
+    /**
+     * Full FY total interest
+     */
     totalInterest,
 
     closingBalance,
 
     /**
-     * ==================================================
-     * NEW CURRENT-VALUE FIELDS
-     * ==================================================
+     * CURRENT VALUE FIELDS
      */
-
     currentMonthCount,
 
     currentDeposit,
@@ -674,7 +508,7 @@ const currentProfit =
       currentOpeningInterest.total,
 
     currentDepositInterest:
-      currentDepositInterest.totalInterest,
+      depositInterest.totalInterest,
 
     currentProfit,
 
@@ -682,22 +516,13 @@ const currentProfit =
   };
 }
 
+
 /**
  * ==================================================
  * NVS CPF CALCULATION
  * ==================================================
  *
  * NVS contribution par interest nahi.
- *
- * Basic Pay × 10%
- * = Monthly Contribution
- *
- * Profit:
- *
- * Sirf opening balance ka
- * current month tak interest.
- *
- * NVS deposit interest = 0
  */
 export function calculateNVSCPF({
   openingBalance = 0,
@@ -724,45 +549,37 @@ export function calculateNVSCPF({
     monthlyContribution * 12;
 
   /**
-   * Full FY opening interest.
-   *
-   * Existing field preserve.
+   * Full FY opening interest
    */
   const openingInterest =
     calculateOpeningBalanceInterest({
-      openingBalance:
-        opening,
-
+      openingBalance: opening,
       interestRates,
     });
 
   /**
-   * Current month tak opening interest.
+   * Current month tak opening interest
    */
   const currentOpeningInterest =
     calculateCurrentOpeningBalanceInterest({
-      openingBalance:
-        opening,
-
+      openingBalance: opening,
       interestRates,
-
       financialYear,
     });
 
   /**
-   * NVS deposit par interest ZERO.
+   * NVS deposit interest ZERO
    */
-  const interestOnDeposits =
-    0;
+  const interestOnDeposits = 0;
 
   /**
-   * Full FY total interest.
+   * Full FY total interest
    */
   const totalInterest =
     openingInterest.total;
 
   /**
-   * Existing full FY closing balance.
+   * Full FY closing balance
    */
   const closingBalance =
     opening +
@@ -770,7 +587,7 @@ export function calculateNVSCPF({
     totalInterest;
 
   /**
-   * Current FY month count.
+   * Current FY month count
    */
   const currentIndex =
     getCurrentFinancialYearMonthIndex(
@@ -783,19 +600,14 @@ export function calculateNVSCPF({
       : 0;
 
   /**
-   * Current NVS contribution.
+   * Current NVS contribution
    */
   const currentDeposit =
     monthlyContribution *
     currentMonthCount;
 
   /**
-   * ==================================================
    * CURRENT VALUE
-   * ==================================================
-   *
-   * NVS profit mein
-   * deposit interest include nahi hai.
    */
   const currentInvested =
     opening +
@@ -810,8 +622,6 @@ export function calculateNVSCPF({
 
   /**
    * Monthly details
-   *
-   * Existing structure preserve.
    */
   const months =
     getFinancialYearMonths(
@@ -821,44 +631,33 @@ export function calculateNVSCPF({
   const monthlyDetails =
     currentIndex >= 0
       ? months
-          .slice(
-            0,
-            currentIndex + 1
-          )
-          .map(
-            (month) => ({
-              date:
-                month.date,
+          .slice(0, currentIndex + 1)
+          .map((month) => ({
+            date: month.date,
 
-              quarter:
-                month.quarter,
+            quarter:
+              month.quarter,
 
-              rate:
-                Number(
-                  interestRates[
-                    month.quarter
-                  ]
-                ) || 0,
+            rate:
+              Number(
+                interestRates[
+                  month.quarter
+                ]
+              ) || 0,
 
-              deposit:
-                monthlyContribution,
+            deposit:
+              monthlyContribution,
 
-              months: 0,
+            months: 0,
 
-              interest: 0,
-            })
-          )
+            interest: 0,
+          }))
       : [];
 
   return {
-    /**
-     * Existing fields
-     */
-    openingBalance:
-      opening,
+    openingBalance: opening,
 
-    basicPay:
-      pay,
+    basicPay: pay,
 
     monthlyDeposit:
       monthlyContribution,
@@ -883,11 +682,8 @@ export function calculateNVSCPF({
     closingBalance,
 
     /**
-     * ==================================================
-     * NEW CURRENT-VALUE FIELDS
-     * ==================================================
+     * CURRENT VALUE FIELDS
      */
-
     currentMonthCount,
 
     currentDeposit,
@@ -897,8 +693,7 @@ export function calculateNVSCPF({
     currentOpeningInterest:
       currentOpeningInterest.total,
 
-    currentDepositInterest:
-      0,
+    currentDepositInterest: 0,
 
     currentProfit,
 
@@ -910,36 +705,11 @@ export function calculateNVSCPF({
  * ==================================================
  * CPF SUMMARY
  * ==================================================
- *
- * Summary Firebase mein separately
- * save nahi hoti.
- *
- * Own + NVS calculation se
- * automatically calculate hoti hai.
- *
- * Existing fields preserve:
- *
- * ownClosingBalance
- * nvsClosingBalance
- * totalClosingBalance
- *
- * New fields:
- *
- * ownCurrentValue
- * nvsCurrentValue
- * totalCurrentValue
- *
- * ownProfit
- * nvsProfit
- * totalProfit
  */
 export function calculateCPFSummary({
   ownCPF = {},
   nvsCPF = {},
 }) {
-  /**
-   * Existing closing values
-   */
   const ownClosing =
     Number(
       ownCPF.closingBalance
@@ -950,9 +720,6 @@ export function calculateCPFSummary({
       nvsCPF.closingBalance
     ) || 0;
 
-  /**
-   * New current values
-   */
   const ownCurrentValue =
     Number(
       ownCPF.currentValue
@@ -963,9 +730,6 @@ export function calculateCPFSummary({
       nvsCPF.currentValue
     ) || 0;
 
-  /**
-   * New profit
-   */
   const ownProfit =
     Number(
       ownCPF.currentProfit
@@ -977,12 +741,6 @@ export function calculateCPFSummary({
     ) || 0;
 
   return {
-    /**
-     * ==================================================
-     * OLD FIELDS - PRESERVED
-     * ==================================================
-     */
-
     ownClosingBalance:
       ownClosing,
 
@@ -992,12 +750,6 @@ export function calculateCPFSummary({
     totalClosingBalance:
       ownClosing +
       nvsClosing,
-
-    /**
-     * ==================================================
-     * NEW SUMMARY FIELDS
-     * ==================================================
-     */
 
     ownCurrentValue,
 
