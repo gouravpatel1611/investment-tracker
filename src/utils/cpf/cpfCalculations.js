@@ -263,9 +263,9 @@ export function calculateCurrentOpeningBalanceInterest({
     );
 
   const currentIndex =
-    getCurrentFinancialYearMonthIndex(
-      financialYear
-    );
+  getCurrentFinancialYearMonthIndex(
+    financialYear
+  ) - 1;
 
   if (
     currentIndex < 0
@@ -636,7 +636,7 @@ export function calculateCPF({
     totalDeposit,
 
     interestOnOpeningBalance:
-      openingInterest.total,
+      currentOpeningInterest.total,
 
     openingQuarterInterest:
       openingInterest.quarterInterest,
