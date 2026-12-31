@@ -862,7 +862,7 @@ export function calculateNVSCPF({
     totalDeposit,
 
     interestOnOpeningBalance:
-      openingInterest.total,
+      currentOpeningInterest.total,
 
     openingQuarterInterest:
       openingInterest.quarterInterest,
