@@ -352,6 +352,7 @@ export function calculateDepositInterest({
   monthlyDeposit = 0,
   interestRates = {},
   financialYear,
+  fullYear = false,
 }) {
   const deposit =
     Number(monthlyDeposit) || 0;
@@ -361,8 +362,9 @@ export function calculateDepositInterest({
       financialYear
     );
 
-  const currentIndex =
-    getCurrentFinancialYearMonthIndex(
+  const currentIndex = fullYear
+  ? 11
+  : getCurrentFinancialYearMonthIndex(
       financialYear
     );
 
@@ -543,15 +545,20 @@ export function calculateCPF({
   /**
    * Current month tak deposit interest.
    */
-  const depositInterest =
-    calculateDepositInterest({
-      monthlyDeposit:
-        deposit,
+const depositInterest =
+  calculateDepositInterest({
+    monthlyDeposit: deposit,
+    interestRates,
+    financialYear,
+    fullYear: true,
+  });
 
-      interestRates,
-
-      financialYear,
-    });
+const currentDepositInterest =
+  calculateDepositInterest({
+    monthlyDeposit: deposit,
+    interestRates,
+    financialYear,
+  });
 
   /**
    * Full annual deposit.
@@ -615,9 +622,9 @@ export function calculateCPF({
     opening +
     currentDeposit;
 
-  const currentProfit =
-    currentOpeningInterest.total +
-    depositInterest.totalInterest;
+const currentProfit =
+  currentOpeningInterest.total +
+  currentDepositInterest.totalInterest;
 
   const currentValue =
     currentInvested +
@@ -667,7 +674,7 @@ export function calculateCPF({
       currentOpeningInterest.total,
 
     currentDepositInterest:
-      depositInterest.totalInterest,
+      currentDepositInterest.totalInterest,
 
     currentProfit,
 
