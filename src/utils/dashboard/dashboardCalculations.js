@@ -9,8 +9,8 @@ import {
 import {
   calculateCPF as calculateCPFData,
   calculateNVSCPF,
+  calculateCPFSummary,
 } from "../cpf/cpfCalculations";
-
 import {
   calculateFdSummary,
 } from "../intFd/intFdCalculations";
@@ -204,14 +204,8 @@ export function calculateBonds(
 // ==========================================
 
 
-export function calculateCPF(
-  cpfRecord = null
-) {
 
-  // ----------------------------------------
-  // NO CPF DATA
-  // ----------------------------------------
-
+export function calculateCPF(cpfRecord = null) {
   if (!cpfRecord) {
     return {
       invested: 0,
@@ -221,373 +215,40 @@ export function calculateCPF(
     };
   }
 
-
-  // ----------------------------------------
-  // CURRENT DATE
-  // ----------------------------------------
-
-  const today =
-    new Date();
-
-
-  // ----------------------------------------
-  // FINANCIAL YEAR START
-  // ----------------------------------------
-
-  const financialYear =
-    String(
-      cpfRecord?.financialYear || ""
-    );
-
-  const fyStartYear =
-    Number(
-      financialYear
-        .split("-")[0]
-    );
-
-  const financialYearStart =
-    new Date(
-      fyStartYear,
-      3,
-      1
-    );
-
-
-  // ----------------------------------------
-  // CURRENT MONTH
-  // APRIL = 1 ... MARCH = 12
-  // ----------------------------------------
-
-  let monthsElapsed = 0;
-
-  if (
-    today >=
-    financialYearStart
-  ) {
-
-    monthsElapsed =
-      (
-        today.getFullYear() -
-        financialYearStart.getFullYear()
-      ) *
-        12 +
-      (
-        today.getMonth() -
-        financialYearStart.getMonth()
-      ) +
-      1;
-
-  }
-
-  // Maximum 12 months
-  monthsElapsed =
-    Math.min(
-      Math.max(
-        monthsElapsed,
-        0
-      ),
-      12
-    );
-
-
-  // ----------------------------------------
-  // OWN CPF CALCULATION
-  // ----------------------------------------
-
-  const ownCalculation =
-    calculateCPFData({
-      openingBalance:
-        cpfRecord?.own?.openingBalance,
-
-      monthlyDeposit:
-        cpfRecord?.own?.monthlyContribution,
-
-      interestRates:
-        cpfRecord?.own?.interestRates,
-
-      financialYear:
-        cpfRecord?.financialYear,
-    });
-
-
-  // ----------------------------------------
-  // NVS CPF CALCULATION
-  // ----------------------------------------
-
-  const nvsCalculation =
-    calculateNVSCPF({
-      openingBalance:
-        cpfRecord?.nvs?.openingBalance,
-
-      basicPay:
-        cpfRecord?.nvs?.basicPay,
-
-      interestRates:
-        cpfRecord?.nvs?.interestRates,
-
-      financialYear:
-        cpfRecord?.financialYear,
-    });
-
-
-  // ----------------------------------------
-  // BASIC VALUES
-  // ----------------------------------------
-
-  const ownOpeningBalance =
-    toNumber(
-      cpfRecord?.own?.openingBalance
-    );
-
-  const nvsOpeningBalance =
-    toNumber(
-      cpfRecord?.nvs?.openingBalance
-    );
-
-  const ownMonthlyDeposit =
-    toNumber(
-      cpfRecord?.own?.monthlyContribution
-    );
-
-  const nvsBasicPay =
-    toNumber(
-      cpfRecord?.nvs?.basicPay
-    );
-
-
-  // ----------------------------------------
-  // NVS MONTHLY CONTRIBUTION
-  // 10% OF BASIC PAY
-  // ----------------------------------------
-
-  const nvsMonthlyDeposit =
-    nvsBasicPay * 0.10;
-
-
-  // ----------------------------------------
-  // CURRENT MONTH DEPOSITS
-  // ----------------------------------------
-
-  const ownDeposits =
-    ownMonthlyDeposit *
-    monthsElapsed;
-
-  const nvsDeposits =
-    nvsMonthlyDeposit *
-    monthsElapsed;
-
-
-  // ----------------------------------------
-  // OPENING BALANCE INTEREST
-  // CURRENT MONTH INCLUDED
-  // ----------------------------------------
-
-  function calculateOpeningInterest(
-    openingBalance,
-    interestRates
-  ) {
-
-    let interest = 0;
-
-    for (
-      let month = 0;
-      month < monthsElapsed;
-      month++
-    ) {
-
-      // April-June = Q1
-      // July-September = Q2
-      // October-December = Q3
-      // January-March = Q4
-
-      let rate = 0;
-
-      if (month < 3) {
-        rate =
-          toNumber(
-            interestRates?.Q1
-          );
-      }
-      else if (month < 6) {
-        rate =
-          toNumber(
-            interestRates?.Q2
-          );
-      }
-      else if (month < 9) {
-        rate =
-          toNumber(
-            interestRates?.Q3
-          );
-      }
-      else {
-        rate =
-          toNumber(
-            interestRates?.Q4
-          );
-      }
-
-      interest +=
-        openingBalance *
-        (rate / 100) /
-        12;
-    }
-
-    return interest;
-  }
-
-
-  // ----------------------------------------
-  // NVS OPENING BALANCE INTEREST
-  // ----------------------------------------
-
-  const nvsOpeningInterest =
-    calculateOpeningInterest(
-      nvsOpeningBalance,
-      cpfRecord?.nvs?.interestRates
-    );
-
-
-  // ----------------------------------------
-  // OWN OPENING BALANCE INTEREST
-  // ----------------------------------------
-
-  const ownOpeningInterest =
-    calculateOpeningInterest(
-      ownOpeningBalance,
-      cpfRecord?.own?.interestRates
-    );
-
-
-  // ----------------------------------------
-  // OWN DEPOSIT INTEREST
-  // ----------------------------------------
-  //
-  // Deposit is made on 1st of every month.
-  // Current month is included.
-  //
-  // Each deposit earns interest for the
-  // remaining months including its own month.
-  //
-  // Rate used = rate of the month in which
-  // the interest is calculated.
-  // ----------------------------------------
-
-  function calculateOwnDepositInterest() {
-
-    let interest = 0;
-
-    for (
-      let depositMonth = 0;
-      depositMonth < monthsElapsed;
-      depositMonth++
-    ) {
-
-      const depositAmount =
-        ownMonthlyDeposit;
-
-      // Number of months for which
-      // this deposit earns interest
-      const months =
-        monthsElapsed -
-        depositMonth;
-
-      for (
-        let interestMonth =
-          depositMonth;
-        interestMonth <
-        monthsElapsed;
-        interestMonth++
-      ) {
-
-        let rate = 0;
-
-        if (interestMonth < 3) {
-          rate =
-            toNumber(
-              cpfRecord?.own?.interestRates?.Q1
-            );
-        }
-        else if (interestMonth < 6) {
-          rate =
-            toNumber(
-              cpfRecord?.own?.interestRates?.Q2
-            );
-        }
-        else if (interestMonth < 9) {
-          rate =
-            toNumber(
-              cpfRecord?.own?.interestRates?.Q3
-            );
-        }
-        else {
-          rate =
-            toNumber(
-              cpfRecord?.own?.interestRates?.Q4
-            );
-        }
-
-        interest +=
-          depositAmount *
-          (rate / 100) /
-          12;
-      }
-    }
-
-    return interest;
-  }
-
-
-  const ownDepositInterest =
-    calculateOwnDepositInterest();
-
-
-  // ----------------------------------------
-  // PROFIT
-  // ----------------------------------------
-
-  const profit =
-    nvsOpeningInterest +
-    ownOpeningInterest +
-    ownDepositInterest;
-
-
-  // ----------------------------------------
-  // INVESTED
-  // ----------------------------------------
-
+  // Own CPF calculation
+  const ownCalculation = calculateCPFData({
+    openingBalance: cpfRecord?.own?.openingBalance,
+    monthlyDeposit: cpfRecord?.own?.monthlyContribution,
+    interestRates: cpfRecord?.own?.interestRates,
+    financialYear: cpfRecord?.financialYear,
+  });
+
+  // NVS CPF calculation
+  const nvsCalculation = calculateNVSCPF({
+    openingBalance: cpfRecord?.nvs?.openingBalance,
+    basicPay: cpfRecord?.nvs?.basicPay,
+    interestRates: cpfRecord?.nvs?.interestRates,
+    financialYear: cpfRecord?.financialYear,
+  });
+
+  // Total Current Value (Own + NVS)
   const invested =
-    ownOpeningBalance +
-    nvsOpeningBalance +
-    ownDeposits +
-    nvsDeposits;
+    (Number(ownCalculation?.currentValue) || 0) +
+    (Number(nvsCalculation?.currentValue) || 0);
 
+  // Total Profit (Own + NVS)
+  const profit =
+    (Number(ownCalculation?.currentProfit) || 0) +
+    (Number(nvsCalculation?.currentProfit) || 0);
 
-  // ----------------------------------------
-  // CURRENT VALUE
-  // ----------------------------------------
-
-  const currentValue =
-    invested +
-    profit;
-
-
-  // ----------------------------------------
-  // FINAL RESULT
-  // ----------------------------------------
+  // Dashboard CPF Value = Current Value + Profit
+  const currentValue = invested + profit;
 
   return {
-    invested:
-      round(invested),
-
-    profit:
-      round(profit),
-
-    holdings:
-      2,
-
-    currentValue:
-      round(currentValue),
+    invested: Math.round(invested),
+    profit: Math.round(profit),
+    holdings: 2,
+    currentValue: Math.round(currentValue),
   };
 }
 
